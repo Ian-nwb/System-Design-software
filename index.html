@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StackForge — Tech Stack Architect & Speed Estimator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            zinc: {
+              925: '#111114',
+              950: '#09090b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Sharp monochromatic custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+    /* Subtle grid background for center canvas */
+    .canvas-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .drop-active {
+      border-color: #fafafa !important;
+      background-color: rgba(250, 250, 250, 0.04) !important;
+      box-shadow: 0 0 0 1px rgba(250, 250, 250, 0.25);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #27272a;
+      height: 4px;
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      background: #fafafa;
+      border: 1px solid #09090b;
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      background: #fafafa;
+      border: 1px solid #09090b;
+      cursor: pointer;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-zinc-100 selection:text-zinc-950">
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/95 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded bg-zinc-100 text-zinc-950 flex items-center justify-center font-mono font-black text-sm tracking-tighter">
+        SF
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-2">
+          StackForge
+          <span class="text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 border border-zinc-700 text-zinc-400 rounded">v1.0</span>
+        </h1>
+        <p class="text-[11px] text-zinc-500">Tech Stack Architect &amp; Speed Estimator</p>
+      </div>
+    </div>
+
+    <!-- Preset Stacks -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mr-1 hidden sm:inline">Presets:</span>
+      <button onclick="applyPreset('edge')" class="px-2 py-1 text-[11px] font-mono rounded border border-zinc-800 bg-zinc-900 hover:border-zinc-500 hover:text-white text-zinc-300 transition">Blazing Fast Edge</button>
+      <button onclick="applyPreset('go')" class="px-2 py-1 text-[11px] font-mono rounded border border-zinc-800 bg-zinc-900 hover:border-zinc-500 hover:text-white text-zinc-300 transition">Go + Postgres Monolith</button>
+      <button onclick="applyPreset('rust')" class="px-2 py-1 text-[11px] font-mono rounded border border-zinc-800 bg-zinc-900 hover:border-zinc-500 hover:text-white text-zinc-300 transition">Rust Hyper-Scale</button>
+      <button onclick="applyPreset('node')" class="px-2 py-1 text-[11px] font-mono rounded border border-zinc-800 bg-zinc-900 hover:border-zinc-500 hover:text-white text-zinc-300 transition">Classic Node + Mongo</button>
+      <button onclick="applyPreset('ai')" class="px-2 py-1 text-[11px] font-mono rounded border border-zinc-800 bg-zinc-900 hover:border-zinc-500 hover:text-white text-zinc-300 transition">AI RAG Stack</button>
+      <button onclick="applyPreset('homelab')" class="px-2 py-1 text-[11px] font-mono rounded border border-zinc-800 bg-zinc-900 hover:border-zinc-500 hover:text-white text-zinc-300 transition">Zero-Budget Homelab</button>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-2">
+      <button onclick="clearStack()" class="px-2.5 py-1.5 text-xs font-mono rounded border border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-900/60 transition">
+        Clear
+      </button>
+      <button onclick="openExportModal()" class="px-3 py-1.5 text-xs font-mono font-semibold rounded bg-zinc-100 text-zinc-950 hover:bg-white transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+        Export Stack
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Panel Responsive Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-57px)]">
+
+    <!-- LEFT SIDEBAR: Component Library -->
+    <aside class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-zinc-800 bg-zinc-950 flex flex-col max-h-[55vh] lg:max-h-[calc(100vh-57px)] lg:sticky lg:top-[57px]">
+      <div class="p-3 border-b border-zinc-800 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Component Library</h2>
+          <span id="catalogCount" class="text-[10px] font-mono text-zinc-500">0 items</span>
+        </div>
+        <!-- Search -->
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input id="searchInput" type="text" placeholder="Search frameworks, DBs, hosting..."
+            class="w-full pl-8 pr-3 py-1.5 text-xs bg-zinc-900 border border-zinc-800 rounded text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 font-mono" />
+        </div>
+        <!-- Category Tabs -->
+        <div id="categoryTabs" class="flex gap-1 overflow-x-auto pb-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Draggable List -->
+      <div id="catalogList" class="p-2.5 space-y-1.5 overflow-y-auto flex-1">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+
+    <!-- CENTER CANVAS: Stack Builder Pipeline -->
+    <main class="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-zinc-800 canvas-grid p-4 overflow-y-auto lg:max-h-[calc(100vh-57px)]">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Architecture Pipeline</h2>
+          <p class="text-[11px] text-zinc-500">Drag components from the left or click <span class="text-zinc-300 font-mono">+</span> to assemble your stack.</p>
+        </div>
+        <span id="stackCountBadge" class="text-[10px] font-mono px-2 py-0.5 border border-zinc-700 bg-zinc-900 rounded text-zinc-300">0 active</span>
+      </div>
+
+      <div id="pipelineZones" class="space-y-1">
+        <!-- Drop zones rendered dynamically by JS -->
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: Live Performance Estimator -->
+    <aside class="lg:col-span-4 bg-zinc-950 p-4 overflow-y-auto lg:max-h-[calc(100vh-57px)] space-y-4">
+      <!-- Header & Grade -->
+      <div class="border border-zinc-800 rounded bg-zinc-925 p-4 flex items-center justify-between gap-4">
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-widest text-zinc-500 mb-1">Performance Grade</div>
+          <div class="flex items-baseline gap-2.5">
+            <span id="gradeLetter" class="text-5xl font-black font-mono tracking-tighter text-zinc-400">—</span>
+            <div>
+              <div class="text-sm font-mono font-semibold text-white"><span id="speedScore">0</span><span class="text-zinc-500">/100</span></div>
+              <div id="gradeLabel" class="text-[11px] text-zinc-400">Add components to simulate</div>
+            </div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] font-mono uppercase tracking-widest text-zinc-500 mb-1">Est. Monthly Cost</div>
+          <div class="text-2xl font-mono font-bold text-white tabular-nums">$<span id="metricCost">0</span><span class="text-xs font-normal text-zinc-500">/mo</span></div>
+          <div id="costTierLabel" class="text-[10px] font-mono text-zinc-500">Idle baseline</div>
+        </div>
+      </div>
+
+      <!-- Key Metrics Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div class="border border-zinc-800 rounded bg-zinc-925 p-2.5">
+          <div class="text-[10px] font-mono uppercase text-zinc-500">Est. TTFB</div>
+          <div class="text-lg font-mono font-bold text-white tabular-nums mt-0.5"><span id="metricTtfb">0</span><span class="text-[11px] text-zinc-500 ml-0.5">ms</span></div>
+        </div>
+        <div class="border border-zinc-800 rounded bg-zinc-925 p-2.5">
+          <div class="text-[10px] font-mono uppercase text-zinc-500">p95 API Latency</div>
+          <div class="text-lg font-mono font-bold text-white tabular-nums mt-0.5"><span id="metricP95">0</span><span class="text-[11px] text-zinc-500 ml-0.5">ms</span></div>
+        </div>
+        <div class="border border-zinc-800 rounded bg-zinc-925 p-2.5">
+          <div class="text-[10px] font-mono uppercase text-zinc-500">Throughput</div>
+          <div class="text-lg font-mono font-bold text-white tabular-nums mt-0.5"><span id="metricRps">0</span><span class="text-[11px] text-zinc-500 ml-0.5">rps</span></div>
+        </div>
+        <div class="border border-zinc-800 rounded bg-zinc-925 p-2.5">
+          <div class="text-[10px] font-mono uppercase text-zinc-500">Client Bundle</div>
+          <div class="text-lg font-mono font-bold text-white tabular-nums mt-0.5"><span id="metricBundle">0</span><span class="text-[11px] text-zinc-500 ml-0.5">KB</span></div>
+        </div>
+        <div class="border border-zinc-800 rounded bg-zinc-925 p-2.5">
+          <div class="text-[10px] font-mono uppercase text-zinc-500">Est. LCP</div>
+          <div class="text-lg font-mono font-bold text-white tabular-nums mt-0.5"><span id="metricLcp">0.0</span><span class="text-[11px] text-zinc-500 ml-0.5">s</span></div>
+        </div>
+        <div class="border border-zinc-800 rounded bg-zinc-925 p-2.5">
+          <div class="text-[10px] font-mono uppercase text-zinc-500">Cold Start</div>
+          <div class="text-lg font-mono font-bold text-white tabular-nums mt-0.5"><span id="metricCold">0</span><span class="text-[11px] text-zinc-500 ml-0.5">ms</span></div>
+        </div>
+      </div>
+
+      <!-- Interactive Simulation Controls -->
+      <div class="border border-zinc-800 rounded bg-zinc-925 p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Simulation Controls</span>
+          <span class="text-[10px] font-mono text-zinc-500">Live Heuristic</span>
+        </div>
+
+        <!-- Traffic Load Slider -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-zinc-400">Traffic Load</span>
+            <span class="font-mono text-white font-semibold tabular-nums"><span id="loadDisplay">500</span> req/s</span>
+          </div>
+          <input id="loadSlider" type="range" min="10" max="50000" step="10" value="500" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono text-zinc-600 mt-1">
+            <span>10</span>
+            <span>10k</span>
+            <span>25k</span>
+            <span>50k req/s</span>
+          </div>
+        </div>
+
+        <!-- Network Topology Toggle -->
+        <div>
+          <div class="text-xs text-zinc-400 mb-1.5">Network Topology</div>
+          <div class="grid grid-cols-3 gap-1" id="topologyGroup">
+            <button data-topo="same" class="topo-btn px-2 py-1.5 text-[10px] font-mono rounded border border-zinc-100 bg-zinc-100 text-zinc-950 font-semibold transition">Same Region</button>
+            <button data-topo="cross" class="topo-btn px-2 py-1.5 text-[10px] font-mono rounded border border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-600 transition">Cross-Region</button>
+            <button data-topo="edge" class="topo-btn px-2 py-1.5 text-[10px] font-mono rounded border border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-600 transition">Global Edge</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Latency Breakdown Bar Chart -->
+      <div class="border border-zinc-800 rounded bg-zinc-925 p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Latency Breakdown</span>
+          <span id="totalBreakdownMs" class="text-[10px] font-mono text-zinc-400 tabular-nums">0 ms total</span>
+        </div>
+        <div id="latencyBars" class="space-y-2">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Smart Hosting Compatibility & Bottleneck Warnings -->
+      <div class="border border-zinc-800 rounded bg-zinc-925 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Compatibility &amp; Insights</span>
+          <span id="insightCount" class="text-[10px] font-mono text-zinc-500">0 notes</span>
+        </div>
+        <div id="insightsList" class="space-y-1.5 text-xs">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-700 rounded w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="p-3.5 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white font-mono">Export Stack Architecture</h3>
+          <p class="text-[11px] text-zinc-500">Copy generated specs or starter infrastructure files.</p>
+        </div>
+        <button onclick="closeExportModal()" class="p-1 text-zinc-400 hover:text-white rounded border border-transparent hover:border-zinc-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="px-3.5 pt-2.5 flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+        <div class="flex gap-1.5">
+          <button data-export="json" class="export-tab px-2.5 py-1 text-xs font-mono rounded bg-zinc-100 text-zinc-950 font-semibold">JSON Spec</button>
+          <button data-export="md" class="export-tab px-2.5 py-1 text-xs font-mono rounded border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white">Markdown Summary</button>
+          <button data-export="compose" class="export-tab px-2.5 py-1 text-xs font-mono rounded border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white">docker-compose.yml</button>
+        </div>
+        <button onclick="copyExport()" id="copyBtn" class="px-3 py-1 text-xs font-mono rounded border border-zinc-600 text-zinc-200 hover:bg-zinc-800 transition">
+          Copy to Clipboard
+        </button>
+      </div>
+      <div class="p-3.5 overflow-auto flex-1 bg-zinc-950">
+        <pre id="exportOutput" class="text-[11px] font-mono text-zinc-300 leading-relaxed whitespace-pre overflow-x-auto"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-3 py-2 rounded border border-zinc-700 bg-zinc-900 text-zinc-100 text-xs font-mono shadow-xl">
+    Copied!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DROP ZONES & CATEGORY TABS
+    // =========================================================================
+    const ZONES = [
+      { id: 'frontend', title: 'Frontend / Client / Static', hint: 'UI frameworks, static site generators, mobile/desktop clients' },
+      { id: 'backend',  title: 'Backend / API / Full-Stack', hint: 'HTTP servers, APIs, full-stack frameworks, headless CMS' },
+      { id: 'database', title: 'Database & Vector / Analytics', hint: 'SQL, NoSQL, OLAP, time-series, graph, vector databases' },
+      { id: 'cache',    title: 'Cache & Search', hint: 'In-memory caches and full-text search engines' },
+      { id: 'brokers',  title: 'Brokers, Workers & Storage', hint: 'Message queues, event streams, object storage, background workers' },
+      { id: 'baas',     title: 'BaaS, Auth, DevTools & Admin UI', hint: 'Managed platforms, OIDC auth, observability, DB admin UIs' },
+      { id: 'hosting',  title: 'Hosting Provider', hint: 'Edge, serverless, PaaS, cloud containers, or self-hosted VPS' },
+    ];
+
+    const TABS = [
+      'All', 'Frontend', 'Backend', 'Full-Stack', 'Desktop/Mobile',
+      'Static', 'Worker', 'Database', 'Cache/Search', 'Brokers',
+      'BaaS/Managed', 'Auth/Tools/Admin', 'Hosting'
+    ];
+
+    // =========================================================================
+    // 2. COMPLETE DATA CATALOG
+    // Tuple format to keep catalog clean, compact, and fast:
+    // [name, langOrGroup, tabCategory, zoneId, speedTag, baseLatencyMs, rpsFactor, coldStartMs, bundleKb, memoryMb, costTier, flags?]
+    // flags: 'serverless-ok' | 'stateful' | 'long-running' | 'edge' | 'docker' | 'cache' | 'vector'
+    // =========================================================================
+    const RAW_CATALOG = [
+      // --- JavaScript / TypeScript ---
+      ['Vanilla Node.js (http)', 'JS/TS', 'Backend', 'backend', 'Fast', 6, 1.8, 120, 0, 48, 1, 'long-running'],
+      ['Deno 2.0 (Native Server / Oak)', 'JS/TS', 'Backend', 'backend', 'Fast', 5, 2.2, 80, 0, 42, 1, 'long-running'],
+      ['Deno (Fresh Framework)', 'JS/TS', 'Full-Stack', 'backend', 'Ultra', 4, 2.4, 50, 12, 40, 1, 'edge'],
+      ['Bun (ElysiaJS)', 'JS/TS', 'Backend', 'backend', 'Ultra', 2, 4.0, 25, 0, 32, 1, 'long-running'],
+      ['Bun (Bun.serve)', 'JS/TS', 'Backend', 'backend', 'Ultra', 2, 4.2, 20, 0, 28, 1, 'long-running'],
+      ['Express', 'JS/TS', 'Backend', 'backend', 'Mid', 10, 1.3, 160, 0, 64, 1, 'long-running'],
+      ['Fastify', 'JS/TS', 'Backend', 'backend', 'Fast', 4, 2.6, 120, 0, 52, 1, 'long-running'],
+      ['NestJS', 'JS/TS', 'Backend', 'backend', 'Mid', 14, 1.2, 380, 0, 110, 2, 'long-running'],
+      ['Hono', 'JS/TS', 'Backend', 'backend', 'Ultra', 2, 3.8, 15, 0, 20, 1, 'edge'],
+      ['Cloudflare Workers (Hono)', 'JS/TS', 'Backend', 'backend', 'Ultra', 1, 5.5, 2, 0, 12, 1, 'edge'],
+      ['Next.js (App Router)', 'JS/TS', 'Full-Stack', 'backend', 'Mid', 16, 1.1, 240, 88, 140, 2, 'serverless-ok'],
+      ['Next.js + tRPC', 'JS/TS', 'Full-Stack', 'backend', 'Mid', 14, 1.2, 230, 92, 140, 2, 'serverless-ok'],
+      ['Nuxt 3', 'JS/TS', 'Full-Stack', 'backend', 'Fast', 11, 1.5, 190, 64, 100, 2, 'serverless-ok'],
+      ['Remix / React Router v7', 'JS/TS', 'Full-Stack', 'backend', 'Fast', 9, 1.7, 150, 58, 90, 1, 'serverless-ok'],
+      ['SvelteKit', 'JS/TS', 'Full-Stack', 'backend', 'Ultra', 6, 2.2, 110, 26, 70, 1, 'serverless-ok'],
+      ['Astro (Content & Islands)', 'JS/TS', 'Full-Stack', 'backend', 'Ultra', 3, 3.5, 40, 8, 40, 0, 'edge'],
+      ['Astro Starlight', 'JS/TS', 'Static', 'frontend', 'Ultra', 2, 5.0, 0, 6, 0, 0, 'edge'],
+      ['TanStack Start', 'JS/TS', 'Full-Stack', 'backend', 'Fast', 8, 1.8, 130, 48, 80, 1, 'serverless-ok'],
+      ['SolidStart', 'JS/TS', 'Full-Stack', 'backend', 'Ultra', 5, 2.5, 90, 18, 60, 1, 'serverless-ok'],
+      ['React 19 + Vite', 'JS/TS', 'Frontend', 'frontend', 'Fast', 0, 1.0, 0, 48, 0, 0, 'edge'],
+      ['React + Tailwind + shadcn/ui', 'JS/TS', 'Frontend', 'frontend', 'Fast', 0, 1.0, 0, 56, 0, 0, 'edge'],
+      ['React + MUI', 'JS/TS', 'Frontend', 'frontend', 'Mid', 0, 1.0, 0, 165, 0, 0, 'edge'],
+      ['Vue.js 3 + Vite', 'JS/TS', 'Frontend', 'frontend', 'Fast', 0, 1.0, 0, 36, 0, 0, 'edge'],
+      ['Angular 18+', 'JS/TS', 'Frontend', 'frontend', 'Mid', 0, 1.0, 0, 115, 0, 0, 'edge'],
+      ['SolidJS + Vite', 'JS/TS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 12, 0, 0, 'edge'],
+      ['Qwik + Qwik City', 'JS/TS', 'Frontend', 'frontend', 'Ultra', 3, 2.8, 40, 4, 30, 0, 'edge'],
+      ['Inferno', 'JS/TS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 14, 0, 0, 'edge'],
+      ['Svelte + Vite', 'JS/TS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 14, 0, 0, 'edge'],
+      ['Preact + Vite', 'JS/TS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 10, 0, 0, 'edge'],
+      ['Lit', 'JS/TS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 9, 0, 0, 'edge'],
+      ['Quasar', 'JS/TS', 'Frontend', 'frontend', 'Mid', 0, 1.0, 0, 82, 0, 0, 'edge'],
+      ['Gatsby', 'JS/TS', 'Frontend', 'frontend', 'Mid', 0, 1.0, 0, 95, 0, 0, 'edge'],
+      ['Vike', 'JS/TS', 'Frontend', 'frontend', 'Fast', 0, 1.0, 0, 42, 0, 0, 'edge'],
+      ['RedwoodJS', 'JS/TS', 'Full-Stack', 'backend', 'Mid', 18, 1.0, 310, 98, 140, 2, 'long-running'],
+      ['Blitz.js', 'JS/TS', 'Full-Stack', 'backend', 'Mid', 16, 1.1, 270, 94, 130, 2, 'serverless-ok'],
+      ['Meteor', 'JS/TS', 'Full-Stack', 'backend', 'Heavy', 24, 0.8, 520, 180, 260, 2, 'long-running'],
+      ['AdonisJS', 'JS/TS', 'Backend', 'backend', 'Fast', 9, 1.6, 210, 0, 85, 1, 'long-running'],
+      ['Koa', 'JS/TS', 'Backend', 'backend', 'Fast', 7, 1.8, 130, 0, 52, 1, 'long-running'],
+      ['Nitro', 'JS/TS', 'Backend', 'backend', 'Ultra', 4, 2.7, 60, 0, 44, 1, 'edge'],
+      ['hapi', 'JS/TS', 'Backend', 'backend', 'Mid', 11, 1.3, 190, 0, 74, 1, 'long-running'],
+      ['Directus', 'JS/TS', 'Backend', 'backend', 'Mid', 18, 0.9, 450, 0, 220, 2, 'long-running'],
+      ['Strapi 5', 'JS/TS', 'Backend', 'backend', 'Heavy', 26, 0.7, 680, 0, 340, 2, 'long-running'],
+      ['Payload 3', 'JS/TS', 'Full-Stack', 'backend', 'Mid', 17, 1.1, 320, 78, 190, 2, 'serverless-ok'],
+      ['Feathers 5', 'JS/TS', 'Backend', 'backend', 'Fast', 9, 1.5, 170, 0, 78, 1, 'long-running'],
+      ['LoopBack 4', 'JS/TS', 'Backend', 'backend', 'Mid', 16, 1.0, 360, 0, 140, 2, 'long-running'],
+      ['Encore.ts', 'JS/TS', 'Backend', 'backend', 'Ultra', 4, 3.0, 40, 0, 40, 1, 'long-running'],
+      ['Modern.js', 'JS/TS', 'Full-Stack', 'backend', 'Mid', 15, 1.2, 260, 86, 120, 1, 'serverless-ok'],
+      ['UmiJS', 'JS/TS', 'Frontend', 'frontend', 'Mid', 0, 1.0, 0, 96, 0, 0, 'edge'],
+      ['Egg.js', 'JS/TS', 'Backend', 'backend', 'Mid', 13, 1.2, 290, 0, 110, 1, 'long-running'],
+      ['MidwayJS', 'JS/TS', 'Backend', 'backend', 'Mid', 14, 1.2, 310, 0, 115, 1, 'long-running'],
+      ['Eleventy', 'JS/TS', 'Static', 'frontend', 'Ultra', 1, 6.0, 0, 3, 0, 0, 'edge'],
+      ['Docusaurus', 'JS/TS', 'Static', 'frontend', 'Fast', 2, 4.5, 0, 42, 0, 0, 'edge'],
+      ['VitePress', 'JS/TS', 'Static', 'frontend', 'Ultra', 1, 5.5, 0, 14, 0, 0, 'edge'],
+      ['Alpine.js + Vite', 'JS/TS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 15, 0, 0, 'edge'],
+      ['Ember.js', 'JS/TS', 'Frontend', 'frontend', 'Mid', 0, 1.0, 0, 118, 0, 0, 'edge'],
+      ['Ionic', 'JS/TS', 'Desktop/Mobile', 'frontend', 'Mid', 0, 1.0, 0, 110, 0, 0, 'edge'],
+      ['Capacitor', 'JS/TS', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 32, 0, 0, 'edge'],
+      ['Electron', 'JS/TS', 'Desktop/Mobile', 'frontend', 'Heavy', 0, 1.0, 0, 220, 180, 0, 'long-running'],
+      ['React Native (Expo)', 'JS/TS', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 0, 0, 0, 'edge'],
+      ['Browser Extension (WXT)', 'JS/TS', 'Desktop/Mobile', 'frontend', 'Ultra', 0, 1.0, 0, 22, 0, 0, 'edge'],
+      ['Google Apps Script', 'JS/TS', 'Worker', 'brokers', 'Heavy', 95, 0.2, 1200, 0, 0, 0, 'serverless-ok'],
+      ['AssemblyScript (Wasm)', 'JS/TS', 'Worker', 'brokers', 'Ultra', 1, 6.0, 5, 10, 8, 0, 'edge'],
+      ['Hippy', 'JS/TS', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 44, 0, 0, 'edge'],
+      ['Lynx', 'JS/TS', 'Desktop/Mobile', 'frontend', 'Ultra', 0, 1.0, 0, 26, 0, 0, 'edge'],
+
+      // --- Python ---
+      ['Vanilla Python (WSGI)', 'Python', 'Backend', 'backend', 'Mid', 15, 0.9, 180, 0, 45, 1, 'long-running'],
+      ['FastAPI', 'Python', 'Backend', 'backend', 'Fast', 8, 1.8, 220, 0, 68, 1, 'long-running'],
+      ['Django', 'Python', 'Full-Stack', 'backend', 'Mid', 19, 0.85, 420, 22, 120, 2, 'long-running'],
+      ['Django Ninja', 'Python', 'Backend', 'backend', 'Fast', 10, 1.4, 340, 0, 95, 1, 'long-running'],
+      ['Flask', 'Python', 'Backend', 'backend', 'Mid', 12, 1.1, 180, 0, 52, 1, 'long-running'],
+      ['Litestar', 'Python', 'Backend', 'backend', 'Fast', 6, 2.2, 200, 0, 62, 1, 'long-running'],
+      ['Sanic', 'Python', 'Backend', 'backend', 'Fast', 6, 2.1, 190, 0, 60, 1, 'long-running'],
+      ['Starlette', 'Python', 'Backend', 'backend', 'Fast', 6, 2.2, 170, 0, 50, 1, 'long-running'],
+      ['Tornado', 'Python', 'Backend', 'backend', 'Fast', 9, 1.6, 180, 0, 58, 1, 'long-running'],
+      ['Pyramid', 'Python', 'Backend', 'backend', 'Mid', 15, 0.95, 240, 0, 74, 1, 'long-running'],
+      ['Quart', 'Python', 'Backend', 'backend', 'Fast', 9, 1.5, 190, 0, 58, 1, 'long-running'],
+      ['Falcon ASGI', 'Python', 'Backend', 'backend', 'Ultra', 5, 2.5, 160, 0, 44, 1, 'long-running'],
+      ['aiohttp', 'Python', 'Backend', 'backend', 'Fast', 7, 1.9, 180, 0, 54, 1, 'long-running'],
+      ['Bottle', 'Python', 'Backend', 'backend', 'Mid', 11, 1.2, 150, 0, 38, 1, 'long-running'],
+      ['Robyn', 'Python', 'Backend', 'backend', 'Ultra', 3, 3.6, 140, 0, 48, 1, 'long-running'],
+      ['Reflex', 'Python', 'Full-Stack', 'backend', 'Mid', 18, 0.9, 360, 92, 150, 2, 'long-running'],
+      ['NiceGUI', 'Python', 'Full-Stack', 'backend', 'Mid', 16, 1.0, 290, 70, 110, 1, 'long-running'],
+      ['Anvil', 'Python', 'Full-Stack', 'backend', 'Heavy', 38, 0.5, 650, 140, 180, 2, 'serverless-ok'],
+      ['Streamlit', 'Python', 'Full-Stack', 'backend', 'Heavy', 28, 0.6, 520, 130, 220, 2, 'long-running'],
+      ['Gradio', 'Python', 'Full-Stack', 'backend', 'Heavy', 26, 0.7, 560, 120, 240, 2, 'long-running'],
+      ['Plotly Dash', 'Python', 'Full-Stack', 'backend', 'Heavy', 25, 0.7, 480, 160, 190, 2, 'long-running'],
+      ['FastHTML', 'Python', 'Full-Stack', 'backend', 'Fast', 7, 2.0, 180, 12, 54, 1, 'long-running'],
+      ['MkDocs Material', 'Python', 'Static', 'frontend', 'Ultra', 1, 5.5, 0, 16, 0, 0, 'edge'],
+      ['Taichi', 'Python', 'Worker', 'brokers', 'Ultra', 2, 4.5, 250, 0, 180, 2, 'long-running'],
+
+      // --- Rust ---
+      ['Actix-Web', 'Rust', 'Backend', 'backend', 'Ultra', 1, 6.2, 10, 0, 14, 1, 'long-running'],
+      ['Axum', 'Rust', 'Backend', 'backend', 'Ultra', 1, 6.0, 10, 0, 12, 1, 'long-running'],
+      ['Poem OpenAPI', 'Rust', 'Backend', 'backend', 'Ultra', 2, 5.4, 12, 0, 16, 1, 'long-running'],
+      ['Rocket', 'Rust', 'Backend', 'backend', 'Ultra', 2, 5.0, 14, 0, 18, 1, 'long-running'],
+      ['Loco', 'Rust', 'Backend', 'backend', 'Ultra', 2, 4.6, 18, 0, 24, 1, 'long-running'],
+      ['Warp', 'Rust', 'Backend', 'backend', 'Ultra', 1, 5.8, 10, 0, 14, 1, 'long-running'],
+      ['Salvo', 'Rust', 'Backend', 'backend', 'Ultra', 1, 5.9, 10, 0, 14, 1, 'long-running'],
+      ['Topcoat', 'Rust', 'Full-Stack', 'backend', 'Ultra', 2, 4.8, 14, 18, 20, 1, 'long-running'],
+      ['Dioxus', 'Rust', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 28, 0, 0, 'edge'],
+      ['Yew (Wasm)', 'Rust', 'Frontend', 'frontend', 'Fast', 0, 1.0, 0, 68, 0, 0, 'edge'],
+      ['Leptos (Wasm)', 'Rust', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 32, 0, 0, 'edge'],
+      ['Tauri', 'Rust', 'Desktop/Mobile', 'frontend', 'Ultra', 0, 1.0, 0, 18, 32, 0, 'long-running'],
+      ['GPUI', 'Rust', 'Desktop/Mobile', 'frontend', 'Ultra', 0, 1.0, 0, 0, 28, 0, 'long-running'],
+      ['Slint', 'Rust', 'Desktop/Mobile', 'frontend', 'Ultra', 0, 1.0, 0, 0, 18, 0, 'long-running'],
+      ['Bevy', 'Rust', 'Desktop/Mobile', 'frontend', 'Ultra', 0, 1.0, 0, 0, 90, 0, 'long-running'],
+      ['Laravel (Rust)', 'Rust', 'Full-Stack', 'backend', 'Ultra', 2, 4.5, 16, 16, 22, 1, 'long-running'],
+      ['Rune', 'Rust', 'Backend', 'backend', 'Ultra', 2, 4.8, 10, 0, 12, 1, 'long-running'],
+
+      // --- Go ---
+      ['Vanilla Go (net/http)', 'Go', 'Backend', 'backend', 'Ultra', 2, 5.0, 15, 0, 16, 1, 'long-running'],
+      ['Gin', 'Go', 'Backend', 'backend', 'Ultra', 2, 4.8, 15, 0, 18, 1, 'long-running'],
+      ['Fiber', 'Go', 'Backend', 'backend', 'Ultra', 1, 5.4, 14, 0, 18, 1, 'long-running'],
+      ['Echo', 'Go', 'Backend', 'backend', 'Ultra', 2, 4.9, 15, 0, 18, 1, 'long-running'],
+      ['Chi Router', 'Go', 'Backend', 'backend', 'Ultra', 2, 5.0, 14, 0, 16, 1, 'long-running'],
+      ['Goravel', 'Go', 'Backend', 'backend', 'Fast', 4, 3.6, 25, 0, 32, 1, 'long-running'],
+      ['Beego', 'Go', 'Backend', 'backend', 'Fast', 4, 3.4, 24, 0, 30, 1, 'long-running'],
+      ['Iris', 'Go', 'Backend', 'backend', 'Ultra', 2, 4.7, 16, 0, 20, 1, 'long-running'],
+      ['Buffalo', 'Go', 'Backend', 'backend', 'Fast', 5, 3.1, 30, 0, 36, 1, 'long-running'],
+      ['Hertz', 'Go', 'Backend', 'backend', 'Ultra', 1, 5.6, 14, 0, 18, 1, 'long-running'],
+      ['Kitex', 'Go', 'Backend', 'backend', 'Ultra', 1, 5.8, 15, 0, 22, 1, 'long-running'],
+      ['Kratos', 'Go', 'Backend', 'backend', 'Ultra', 2, 4.8, 20, 0, 26, 1, 'long-running'],
+      ['Hugo', 'Go', 'Static', 'frontend', 'Ultra', 1, 6.5, 0, 2, 0, 0, 'edge'],
+      ['Go (templ + HTMX)', 'Go', 'Full-Stack', 'backend', 'Ultra', 2, 4.9, 15, 14, 16, 1, 'long-running'],
+      ['Laravel (Go)', 'Go', 'Full-Stack', 'backend', 'Fast', 3, 3.9, 20, 14, 26, 1, 'long-running'],
+
+      // --- Java ---
+      ['Vanilla Java (JDK HttpServer)', 'Java', 'Backend', 'backend', 'Fast', 5, 2.8, 520, 0, 96, 1, 'long-running'],
+      ['Spring Boot 3', 'Java', 'Backend', 'backend', 'Mid', 10, 2.0, 1400, 0, 280, 2, 'long-running'],
+      ['Quarkus', 'Java', 'Backend', 'backend', 'Ultra', 3, 4.2, 60, 0, 48, 1, 'long-running'],
+      ['Micronaut', 'Java', 'Backend', 'backend', 'Fast', 4, 3.8, 90, 0, 62, 1, 'long-running'],
+      ['Javalin', 'Java', 'Backend', 'backend', 'Fast', 4, 3.4, 380, 0, 88, 1, 'long-running'],
+      ['Eclipse Vert.x', 'Java', 'Backend', 'backend', 'Ultra', 2, 4.8, 320, 0, 92, 1, 'long-running'],
+      ['Jakarta EE / WildFly', 'Java', 'Backend', 'backend', 'Heavy', 16, 1.4, 2100, 0, 380, 2, 'long-running'],
+      ['Vaadin Flow', 'Java', 'Full-Stack', 'backend', 'Mid', 14, 1.3, 1200, 95, 260, 2, 'long-running'],
+      ['Apache Dubbo', 'Java', 'Backend', 'backend', 'Fast', 4, 3.9, 850, 0, 180, 2, 'long-running'],
+      ['JavaFX', 'Java', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 0, 110, 0, 'long-running'],
+      ['Swing', 'Java', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 0, 80, 0, 'long-running'],
+
+      // --- PHP ---
+      ['Vanilla PHP', 'PHP', 'Backend', 'backend', 'Fast', 9, 1.5, 25, 0, 28, 1, 'long-running'],
+      ['Laravel 12', 'PHP', 'Full-Stack', 'backend', 'Mid', 18, 1.0, 45, 24, 68, 1, 'long-running'],
+      ['Laravel + Inertia (React)', 'PHP', 'Full-Stack', 'backend', 'Mid', 19, 1.0, 45, 62, 72, 1, 'long-running'],
+      ['Laravel + Livewire', 'PHP', 'Full-Stack', 'backend', 'Mid', 17, 1.1, 45, 28, 68, 1, 'long-running'],
+      ['Symfony 7', 'PHP', 'Full-Stack', 'backend', 'Mid', 16, 1.1, 45, 18, 72, 1, 'long-running'],
+      ['Slim 4', 'PHP', 'Backend', 'backend', 'Fast', 8, 1.7, 25, 0, 32, 1, 'long-running'],
+      ['WordPress', 'PHP', 'Full-Stack', 'backend', 'Heavy', 42, 0.45, 60, 140, 180, 1, 'long-running'],
+      ['CodeIgniter 4', 'PHP', 'Backend', 'backend', 'Fast', 10, 1.5, 30, 0, 38, 1, 'long-running'],
+      ['CakePHP 5', 'PHP', 'Full-Stack', 'backend', 'Mid', 18, 0.95, 45, 22, 64, 1, 'long-running'],
+      ['Phalcon', 'PHP', 'Backend', 'backend', 'Ultra', 4, 3.0, 20, 0, 24, 1, 'long-running'],
+
+      // --- Dart ---
+      ['Flutter Web & Multiplatform', 'Dart', 'Desktop/Mobile', 'frontend', 'Mid', 0, 1.0, 0, 240, 0, 0, 'edge'],
+      ['Shelf', 'Dart', 'Backend', 'backend', 'Fast', 4, 3.0, 25, 0, 24, 1, 'long-running'],
+      ['Serverpod', 'Dart', 'Backend', 'backend', 'Fast', 6, 2.5, 35, 0, 42, 1, 'long-running'],
+      ['Jaspr', 'Dart', 'Full-Stack', 'backend', 'Fast', 5, 2.4, 30, 38, 32, 1, 'long-running'],
+      ['Dart Frog', 'Dart', 'Backend', 'backend', 'Fast', 4, 3.1, 25, 0, 22, 1, 'long-running'],
+
+      // --- Kotlin ---
+      ['Kotlin/JS', 'Kotlin', 'Frontend', 'frontend', 'Mid', 0, 1.0, 0, 110, 0, 0, 'edge'],
+      ['Ktor', 'Kotlin', 'Backend', 'backend', 'Fast', 4, 3.6, 320, 0, 84, 1, 'long-running'],
+      ['Spring Boot (Kotlin)', 'Kotlin', 'Backend', 'backend', 'Mid', 11, 1.9, 1450, 0, 290, 2, 'long-running'],
+      ['Compose Multiplatform', 'Kotlin', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 0, 90, 0, 'long-running'],
+      ['Jetpack Compose', 'Kotlin', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 0, 0, 0, 'edge'],
+
+      // --- Ruby ---
+      ['Ruby on Rails 7/8', 'Ruby', 'Full-Stack', 'backend', 'Mid', 22, 0.8, 340, 34, 160, 2, 'long-running'],
+      ['Jekyll', 'Ruby', 'Static', 'frontend', 'Ultra', 1, 5.5, 0, 4, 0, 0, 'edge'],
+      ['Sinatra', 'Ruby', 'Backend', 'backend', 'Mid', 12, 1.2, 160, 0, 62, 1, 'long-running'],
+      ['Hanami 2', 'Ruby', 'Backend', 'backend', 'Mid', 15, 1.1, 240, 0, 94, 1, 'long-running'],
+      ['Roda', 'Ruby', 'Backend', 'backend', 'Fast', 9, 1.6, 150, 0, 56, 1, 'long-running'],
+
+      // --- C# ---
+      ['ASP.NET Core Web API', 'C#', 'Backend', 'backend', 'Ultra', 3, 4.4, 120, 0, 54, 1, 'long-running'],
+      ['Blazor Server/WASM', 'C#', 'Full-Stack', 'backend', 'Mid', 12, 1.5, 180, 190, 110, 2, 'long-running'],
+      ['.NET MAUI', 'C#', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 0, 0, 0, 'edge'],
+      ['Razor Pages', 'C#', 'Full-Stack', 'backend', 'Fast', 5, 3.2, 130, 16, 62, 1, 'long-running'],
+
+      // --- Other Languages ---
+      ['Vanilla HTML5/CSS3/JS', 'HTML/JS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 4, 0, 0, 'edge'],
+      ['HTMX + Modern Web', 'HTML/JS', 'Frontend', 'frontend', 'Ultra', 0, 1.0, 0, 14, 0, 0, 'edge'],
+      ['C++ (Drogon / Crow)', 'C++', 'Backend', 'backend', 'Ultra', 1, 6.8, 8, 0, 10, 1, 'long-running'],
+      ['Swift (Vapor 4 / Hummingbird 2 / SwiftUI)', 'Swift', 'Backend', 'backend', 'Ultra', 2, 4.8, 18, 0, 22, 1, 'long-running'],
+      ['Elixir (Phoenix LiveView)', 'Elixir', 'Backend', 'backend', 'Ultra', 3, 4.2, 80, 20, 48, 1, 'long-running'],
+      ['Zig (Zap)', 'Zig', 'Backend', 'backend', 'Ultra', 1, 7.0, 5, 0, 8, 1, 'long-running'],
+      ['C (libmicrohttpd)', 'C', 'Backend', 'backend', 'Ultra', 1, 7.2, 4, 0, 6, 1, 'long-running'],
+      ['Crystal (Kemal)', 'Crystal', 'Backend', 'backend', 'Ultra', 2, 5.1, 14, 0, 16, 1, 'long-running'],
+      ['Gleam (Wisp)', 'Gleam', 'Backend', 'backend', 'Fast', 4, 3.5, 70, 0, 40, 1, 'long-running'],
+      ['Haskell (Servant)', 'Haskell', 'Backend', 'backend', 'Ultra', 2, 4.6, 20, 0, 28, 1, 'long-running'],
+      ['OCaml (Dream)', 'OCaml', 'Backend', 'backend', 'Ultra', 2, 4.5, 18, 0, 24, 1, 'long-running'],
+      ['Clojure (Ring/Kit)', 'Clojure', 'Backend', 'backend', 'Mid', 8, 2.2, 950, 0, 210, 2, 'long-running'],
+      ['Erlang (Cowboy)', 'Erlang', 'Backend', 'backend', 'Ultra', 2, 4.9, 65, 0, 42, 1, 'long-running'],
+      ['F# (Giraffe)', 'F#', 'Backend', 'backend', 'Ultra', 3, 4.2, 130, 0, 56, 1, 'long-running'],
+      ['Julia (Genie.jl)', 'Julia', 'Backend', 'backend', 'Mid', 11, 1.8, 1600, 0, 240, 2, 'long-running'],
+      ['Lua (OpenResty/Lapis)', 'Lua', 'Backend', 'backend', 'Ultra', 1, 5.6, 12, 0, 14, 1, 'long-running'],
+      ['Nim (HappyX)', 'Nim', 'Backend', 'backend', 'Ultra', 1, 5.5, 10, 0, 12, 1, 'long-running'],
+      ['Scala (Play)', 'Scala', 'Backend', 'backend', 'Mid', 9, 2.4, 1100, 0, 260, 2, 'long-running'],
+      ['V (veb)', 'V', 'Backend', 'backend', 'Ultra', 1, 5.8, 6, 0, 10, 1, 'long-running'],
+      ['Perl (Mojolicious)', 'Perl', 'Backend', 'backend', 'Fast', 7, 2.0, 40, 0, 32, 1, 'long-running'],
+      ['Object Pascal (fpWeb)', 'Pascal', 'Backend', 'backend', 'Ultra', 2, 4.9, 8, 0, 12, 1, 'long-running'],
+      ['R (Plumber / Shiny)', 'R', 'Backend', 'backend', 'Heavy', 34, 0.5, 620, 110, 220, 2, 'long-running'],
+      ['Cangjie (stdx net.http / CJoy / Spire)', 'Cangjie', 'Backend', 'backend', 'Ultra', 2, 4.6, 18, 0, 24, 1, 'long-running'],
+      ['Groovy (Spring Boot / Micronaut / Grails)', 'Groovy', 'Backend', 'backend', 'Mid', 14, 1.5, 1350, 0, 270, 2, 'long-running'],
+      ['Goose', 'Goose', 'Worker', 'brokers', 'Fast', 6, 2.6, 30, 0, 24, 1, 'long-running'],
+      ['ArkUI', 'ArkTS', 'Desktop/Mobile', 'frontend', 'Fast', 0, 1.0, 0, 0, 0, 0, 'edge'],
+      ['Assembly (x86_64 NASM)', 'ASM', 'Backend', 'backend', 'Ultra', 1, 8.0, 1, 0, 2, 1, 'long-running'],
+      ['Bash Worker', 'Bash', 'Worker', 'brokers', 'Heavy', 48, 0.3, 40, 0, 12, 0, 'long-running'],
+      ['MoonBit', 'MoonBit', 'Worker', 'brokers', 'Ultra', 1, 5.5, 4, 6, 6, 0, 'edge'],
+      ['SQL Migration Worker', 'SQL', 'Worker', 'brokers', 'Fast', 8, 2.0, 20, 0, 16, 0, 'long-running'],
+      ['Visual Basic (ASP.NET Core)', 'VB.NET', 'Backend', 'backend', 'Fast', 5, 3.2, 140, 0, 64, 1, 'long-running'],
+
+      // --- Databases ---
+      ['PostgreSQL 16', 'SQL', 'Database', 'database', 'Fast', 5, 2.2, 0, 0, 256, 2, 'stateful docker'],
+      ['MySQL 8.4 LTS', 'SQL', 'Database', 'database', 'Fast', 6, 2.0, 0, 0, 280, 2, 'stateful docker'],
+      ['MariaDB 11', 'SQL', 'Database', 'database', 'Fast', 6, 2.1, 0, 0, 240, 2, 'stateful docker'],
+      ['ScyllaDB', 'SQL/Wide', 'Database', 'database', 'Ultra', 2, 5.5, 0, 0, 512, 3, 'stateful docker'],
+      ['CockroachDB', 'Dist SQL', 'Database', 'database', 'Mid', 14, 2.6, 0, 0, 512, 3, 'stateful docker'],
+      ['MongoDB 7', 'Document', 'Database', 'database', 'Fast', 7, 2.0, 0, 0, 320, 2, 'stateful docker'],
+      ['SurrealDB v2', 'Multi', 'Database', 'database', 'Fast', 5, 2.4, 0, 0, 160, 2, 'stateful docker'],
+      ['DynamoDB Local', 'KV', 'Database', 'database', 'Fast', 4, 3.0, 0, 0, 180, 1, 'stateful docker'],
+      ['SQLite', 'Embedded', 'Database', 'database', 'Ultra', 1, 2.4, 0, 0, 16, 0, 'stateful'],
+      ['ClickHouse OLAP', 'OLAP', 'Database', 'database', 'Ultra', 4, 4.2, 0, 0, 640, 3, 'stateful docker'],
+      ['InfluxDB 2', 'TimeSeries', 'Database', 'database', 'Fast', 5, 2.8, 0, 0, 280, 2, 'stateful docker'],
+      ['TimescaleDB', 'TimeSeries', 'Database', 'database', 'Fast', 6, 2.4, 0, 0, 320, 2, 'stateful docker'],
+      ['Neo4j', 'Graph', 'Database', 'database', 'Mid', 12, 1.4, 0, 0, 512, 3, 'stateful docker'],
+      ['Qdrant Vector DB', 'Vector', 'Database', 'database', 'Ultra', 3, 3.5, 0, 0, 190, 2, 'stateful docker vector'],
+      ['pgvector', 'Vector', 'Database', 'database', 'Fast', 6, 2.2, 0, 0, 280, 2, 'stateful docker vector'],
+
+      // --- Cache & Search ---
+      ['Redis 7 (Alpine)', 'Cache', 'Cache/Search', 'cache', 'Ultra', 1, 4.5, 0, 0, 64, 1, 'cache docker'],
+      ['Valkey 8', 'Cache', 'Cache/Search', 'cache', 'Ultra', 1, 4.6, 0, 0, 60, 1, 'cache docker'],
+      ['Memcached', 'Cache', 'Cache/Search', 'cache', 'Ultra', 1, 4.8, 0, 0, 48, 1, 'cache docker'],
+      ['Dragonfly', 'Cache', 'Cache/Search', 'cache', 'Ultra', 1, 6.0, 0, 0, 96, 1, 'cache docker'],
+      ['Meilisearch', 'Search', 'Cache/Search', 'cache', 'Ultra', 3, 3.0, 0, 0, 128, 1, 'docker'],
+      ['OpenSearch', 'Search', 'Cache/Search', 'cache', 'Mid', 11, 2.2, 0, 0, 640, 3, 'docker'],
+      ['Typesense', 'Search', 'Cache/Search', 'cache', 'Ultra', 2, 3.4, 0, 0, 140, 1, 'docker'],
+      ['Elasticsearch 9', 'Search', 'Cache/Search', 'cache', 'Mid', 12, 2.4, 0, 0, 768, 3, 'docker'],
+
+      // --- Storage, Brokers & Workflows ---
+      ['MinIO', 'Storage', 'Brokers', 'brokers', 'Fast', 5, 2.5, 0, 0, 160, 1, 'docker'],
+      ['SeaweedFS', 'Storage', 'Brokers', 'brokers', 'Ultra', 3, 3.2, 0, 0, 128, 1, 'docker'],
+      ['RabbitMQ', 'Broker', 'Brokers', 'brokers', 'Fast', 4, 2.6, 0, 0, 180, 1, 'docker'],
+      ['Apache Kafka (KRaft)', 'Stream', 'Brokers', 'brokers', 'Ultra', 3, 4.8, 0, 0, 512, 3, 'docker'],
+      ['Eclipse Mosquitto', 'MQTT', 'Brokers', 'brokers', 'Ultra', 1, 4.0, 0, 0, 32, 0, 'docker'],
+      ['Redpanda', 'Stream', 'Brokers', 'brokers', 'Ultra', 2, 5.4, 0, 0, 384, 3, 'docker'],
+      ['NATS (JetStream)', 'Broker', 'Brokers', 'brokers', 'Ultra', 1, 5.8, 0, 0, 48, 1, 'docker'],
+      ['Temporal', 'Workflow', 'Brokers', 'brokers', 'Mid', 12, 2.0, 0, 0, 320, 2, 'docker'],
+
+      // --- BaaS, Managed DBs & DevTools ---
+      ['Supabase (Local CLI)', 'BaaS', 'BaaS/Managed', 'baas', 'Fast', 7, 1.8, 0, 28, 420, 0, 'docker'],
+      ['Supabase (Cloud)', 'BaaS', 'BaaS/Managed', 'baas', 'Fast', 14, 2.4, 0, 28, 0, 2, 'serverless-ok'],
+      ['Firebase (Emulator)', 'BaaS', 'BaaS/Managed', 'baas', 'Fast', 8, 1.5, 0, 44, 280, 0, 'docker'],
+      ['Firebase (Cloud)', 'BaaS', 'BaaS/Managed', 'baas', 'Fast', 18, 2.6, 0, 44, 0, 2, 'serverless-ok'],
+      ['Appwrite', 'BaaS', 'BaaS/Managed', 'baas', 'Mid', 12, 1.9, 0, 32, 320, 1, 'docker'],
+      ['Convex', 'BaaS', 'BaaS/Managed', 'baas', 'Ultra', 8, 2.8, 0, 30, 0, 2, 'serverless-ok'],
+      ['PocketBase', 'BaaS', 'BaaS/Managed', 'baas', 'Ultra', 2, 3.2, 10, 18, 24, 0, 'stateful docker'],
+      ['PlanetScale', 'Managed', 'BaaS/Managed', 'baas', 'Fast', 11, 3.2, 0, 0, 0, 2, 'serverless-ok'],
+      ['Neon', 'Managed', 'BaaS/Managed', 'baas', 'Fast', 12, 2.8, 280, 0, 0, 1, 'serverless-ok'],
+      ['Turso', 'Managed', 'BaaS/Managed', 'baas', 'Ultra', 4, 3.6, 0, 0, 0, 1, 'edge'],
+      ['Upstash', 'Managed', 'BaaS/Managed', 'baas', 'Ultra', 4, 3.4, 0, 0, 0, 1, 'edge cache'],
+      ['Keycloak', 'Auth', 'Auth/Tools/Admin', 'baas', 'Mid', 18, 1.2, 600, 0, 420, 2, 'docker'],
+      ['Mailpit', 'DevTool', 'Auth/Tools/Admin', 'baas', 'Fast', 2, 1.0, 0, 0, 32, 0, 'docker'],
+      ['LocalStack', 'DevTool', 'Auth/Tools/Admin', 'baas', 'Mid', 14, 0.9, 0, 0, 512, 0, 'docker'],
+      ['Grafana LGTM', 'Obs', 'Auth/Tools/Admin', 'baas', 'Mid', 6, 1.0, 0, 0, 640, 2, 'docker'],
+      ['Ollama', 'AI', 'Auth/Tools/Admin', 'baas', 'Heavy', 140, 0.3, 400, 0, 4096, 2, 'docker'],
+
+      // --- Database Admin UIs ---
+      ['Adminer', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Ultra', 0, 1.0, 0, 0, 24, 0, 'docker'],
+      ['pgAdmin', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Mid', 0, 1.0, 0, 0, 180, 0, 'docker'],
+      ['Prisma Studio', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Fast', 0, 1.0, 0, 0, 90, 0, 'docker'],
+      ['phpMyAdmin', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Fast', 0, 1.0, 0, 0, 64, 0, 'docker'],
+      ['Mongo Express', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Fast', 0, 1.0, 0, 0, 64, 0, 'docker'],
+      ['Redis Commander', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Ultra', 0, 1.0, 0, 0, 48, 0, 'docker'],
+      ['Kafka UI', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Mid', 0, 1.0, 0, 0, 190, 0, 'docker'],
+      ['NATS NUI', 'Admin UI', 'Auth/Tools/Admin', 'baas', 'Ultra', 0, 1.0, 0, 0, 32, 0, 'docker'],
+
+      // --- Hosting Providers ---
+      ['Vercel', 'PaaS/Edge', 'Hosting', 'hosting', 'Ultra', 12, 2.6, 110, 0, 0, 2, 'serverless-host edge'],
+      ['Cloudflare Workers / Pages', 'Edge', 'Hosting', 'hosting', 'Ultra', 6, 4.5, 4, 0, 0, 1, 'edge serverless-host'],
+      ['AWS Lambda + API Gateway', 'Serverless', 'Hosting', 'hosting', 'Fast', 24, 3.0, 260, 0, 0, 2, 'serverless-host'],
+      ['AWS ECS / Fargate', 'Cloud', 'Hosting', 'hosting', 'Fast', 14, 3.2, 0, 0, 0, 3, 'container-host'],
+      ['AWS EC2', 'IaaS', 'Hosting', 'hosting', 'Ultra', 10, 3.5, 0, 0, 0, 3, 'container-host'],
+      ['Fly.io', 'Global PaaS', 'Hosting', 'hosting', 'Ultra', 10, 3.0, 0, 0, 0, 2, 'container-host edge'],
+      ['Railway', 'PaaS', 'Hosting', 'hosting', 'Fast', 16, 2.2, 0, 0, 0, 2, 'container-host'],
+      ['Render', 'PaaS', 'Hosting', 'hosting', 'Mid', 20, 1.8, 0, 0, 0, 2, 'container-host'],
+      ['DigitalOcean App Platform', 'PaaS', 'Hosting', 'hosting', 'Fast', 18, 2.0, 0, 0, 0, 2, 'container-host'],
+      ['Self-Hosted VPS (Coolify / Docker)', 'VPS', 'Hosting', 'hosting', 'Ultra', 14, 2.8, 0, 0, 0, 1, 'container-host'],
+    ];
+
+    const CATALOG = RAW_CATALOG.map((row, i) => ({
+      id: 'c_' + i,
+      name: row[0],
+      lang: row[1],
+      tab: row[2],
+      zone: row[3],
+      speed: row[4],
+      baseLatencyMs: row[5],
+      rpsFactor: row[6],
+      coldStartMs: row[7],
+      bundleKb: row[8],
+      memoryMb: row[9],
+      costTier: row[10],
+      flags: (row[11] || '').split(' ').filter(Boolean),
+    }));
+
+    const CATALOG_BY_NAME = {};
+    CATALOG.forEach(item => { CATALOG_BY_NAME[item.name] = item; });
+
+    // =========================================================================
+    // 3. STATE
+    // =========================================================================
+    let state = {
+      activeTab: 'All',
+      search: '',
+      trafficLoad: 500,
+      topology: 'same', // same | cross | edge
+      exportMode: 'json',
+      stack: {
+        frontend: [],
+        backend: [],
+        database: [],
+        cache: [],
+        brokers: [],
+        baas: [],
+        hosting: [],
+      }
+    };
+
+    const PRESETS = {
+      edge: {
+        label: 'Blazing Fast Edge',
+        topology: 'edge',
+        items: ['Astro (Content & Islands)', 'Cloudflare Workers (Hono)', 'Turso', 'Upstash', 'Cloudflare Workers / Pages']
+      },
+      go: {
+        label: 'Go + Postgres Monolith',
+        topology: 'same',
+        items: ['HTMX + Modern Web', 'Go (templ + HTMX)', 'PostgreSQL 16', 'Redis 7 (Alpine)', 'Adminer', 'Self-Hosted VPS (Coolify / Docker)']
+      },
+      rust: {
+        label: 'Rust Hyper-Scale',
+        topology: 'same',
+        items: ['SolidJS + Vite', 'Actix-Web', 'ScyllaDB', 'Dragonfly', 'Redpanda', 'AWS ECS / Fargate']
+      },
+      node: {
+        label: 'Classic Node + Mongo',
+        topology: 'same',
+        items: ['React 19 + Vite', 'Express', 'MongoDB 7', 'Redis 7 (Alpine)', 'Mongo Express', 'Railway']
+      },
+      ai: {
+        label: 'AI RAG Stack',
+        topology: 'same',
+        items: ['Next.js (App Router)', 'FastAPI', 'Qdrant Vector DB', 'pgvector', 'Valkey 8', 'Ollama', 'Fly.io']
+      },
+      homelab: {
+        label: 'Zero-Budget Homelab',
+        topology: 'same',
+        items: ['Svelte + Vite', 'PocketBase', 'SQLite', 'Mailpit', 'Grafana LGTM', 'Self-Hosted VPS (Coolify / Docker)']
+      }
+    };
+
+    // =========================================================================
+    // 4. UI HELPERS
+    // =========================================================================
+    function speedBadgeClass(speed) {
+      switch (speed) {
+        case 'Ultra': return 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10';
+        case 'Fast':  return 'border-sky-500/40 text-sky-300 bg-sky-500/10';
+        case 'Mid':   return 'border-amber-500/40 text-amber-300 bg-amber-500/10';
+        case 'Heavy': return 'border-red-500/40 text-red-300 bg-red-500/10';
+        default:      return 'border-zinc-700 text-zinc-400 bg-zinc-900';
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
+    }
+
+    // =========================================================================
+    // 5. RENDER LEFT SIDEBAR
+    // =========================================================================
+    function renderTabs() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = TABS.map(tab => {
+        const active = state.activeTab === tab;
+        return `<button onclick="setTab('${tab}')"
+          class="whitespace-nowrap px-2 py-1 text-[10px] font-mono rounded border transition ${
+            active
+              ? 'border-zinc-100 bg-zinc-100 text-zinc-950 font-semibold'
+              : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+          }">${tab}</button>`;
+      }).join('');
+    }
+
+    function setTab(tab) {
+      state.activeTab = tab;
+      renderTabs();
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = CATALOG.filter(item => {
+        const matchTab = state.activeTab === 'All' || item.tab === state.activeTab;
+        const matchQ = !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.lang.toLowerCase().includes(q) ||
+          item.tab.toLowerCase().includes(q);
+        return matchTab && matchQ;
+      });
+
+      document.getElementById('catalogCount').textContent = `${filtered.length} items`;
+
+      const list = document.getElementById('catalogList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-xs font-mono text-zinc-500 text-center py-8 border border-dashed border-zinc-800 rounded">No matching components</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => `
+        <div draggable="true"
+             ondragstart="handleDragStart(event, '${item.id}')"
+             class="group flex items-center justify-between gap-2 px-2.5 py-2 rounded border border-zinc-800 bg-zinc-925 hover:border-zinc-500 cursor-grab active:cursor-grabbing transition">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium text-zinc-100 truncate">${item.name}</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="text-[10px] font-mono text-zinc-500 truncate">${item.lang}</span>
+              <span class="text-zinc-700">·</span>
+              <span class="text-[10px] font-mono px-1 py-0 rounded border ${speedBadgeClass(item.speed)}">${item.speed}</span>
+            </div>
+          </div>
+          <button onclick="addItemById('${item.id}')"
+                  title="Add to ${item.zone}"
+                  class="shrink-0 w-6 h-6 rounded border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 hover:border-zinc-100 flex items-center justify-center font-mono text-sm leading-none transition">+</button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. DRAG & DROP + STACK MUTATIONS
+    // =========================================================================
+    function handleDragStart(ev, itemId) {
+      ev.dataTransfer.setData('text/plain', itemId);
+      ev.dataTransfer.effectAllowed = 'copy';
+    }
+
+    function handleDragOver(ev) {
+      ev.preventDefault();
+      ev.currentTarget.classList.add('drop-active');
+    }
+
+    function handleDragLeave(ev) {
+      ev.currentTarget.classList.remove('drop-active');
+    }
+
+    function handleDrop(ev, zoneId) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove('drop-active');
+      const itemId = ev.dataTransfer.getData('text/plain');
+      if (!itemId) return;
+      addItemById(itemId, zoneId);
+    }
+
+    function addItemById(itemId, targetZone = null) {
+      const item = CATALOG.find(c => c.id === itemId);
+      if (!item) return;
+      const zone = targetZone || item.zone;
+      if (!state.stack[zone].some(x => x.id === item.id)) {
+        // Hosting is single-select feel by replacing previous if user drops another
+        if (zone === 'hosting') {
+          state.stack.hosting = [item];
+        } else {
+          state.stack[zone].push(item);
+        }
+        renderPipeline();
+        recalculate();
+      } else {
+        showToast(`${item.name} is already in stack`);
+      }
+    }
+
+    function removeItem(zoneId, itemId) {
+      state.stack[zoneId] = state.stack[zoneId].filter(x => x.id !== itemId);
+      renderPipeline();
+      recalculate();
+    }
+
+    function clearStack() {
+      Object.keys(state.stack).forEach(k => state.stack[k] = []);
+      renderPipeline();
+      recalculate();
+      showToast('Stack cleared');
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      Object.keys(state.stack).forEach(k => state.stack[k] = []);
+      p.items.forEach(name => {
+        const item = CATALOG_BY_NAME[name];
+        if (item) state.stack[item.zone].push(item);
+      });
+      state.topology = p.topology;
+      updateTopologyButtons();
+      renderPipeline();
+      recalculate();
+      showToast(`Loaded "${p.label}"`);
+    }
+
+    // =========================================================================
+    // 7. RENDER CENTER PIPELINE
+    // =========================================================================
+    function renderPipeline() {
+      const container = document.getElementById('pipelineZones');
+      const totalItems = Object.values(state.stack).reduce((s, arr) => s + arr.length, 0);
+      document.getElementById('stackCountBadge').textContent = `${totalItems} active`;
+
+      const hopLabels = ['~network', '~query / RPC', '~cache lookup', '~async event', '~SDK / auth', 'deployed on'];
+
+      container.innerHTML = ZONES.map((z, idx) => {
+        const items = state.stack[z.id];
+        const chipsHtml = items.length === 0
+          ? `<div class="text-[11px] font-mono text-zinc-600 py-2 text-center">Drop here — ${z.hint}</div>`
+          : `<div class="flex flex-wrap gap-1.5">${items.map(it => `
+              <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-zinc-700 bg-zinc-900 text-xs text-zinc-100">
+                <span class="font-medium">${it.name}</span>
+                <span class="text-[9px] font-mono px-1 rounded border ${speedBadgeClass(it.speed)}">${it.speed}</span>
+                <button onclick="removeItem('${z.id}', '${it.id}')" class="text-zinc-500 hover:text-red-400 font-mono ml-0.5 leading-none">&times;</button>
+              </div>
+            `).join('')}</div>`;
+
+        const connector = idx < ZONES.length - 1
+          ? `<div class="flex items-center justify-center py-0.5 gap-2 text-[10px] font-mono text-zinc-600">
+               <span class="w-px h-3 bg-zinc-800"></span>
+               <span>↓ ${hopLabels[idx]}</span>
+               <span class="w-px h-3 bg-zinc-800"></span>
+             </div>`
+          : '';
+
+        return `
+          <div ondragover="handleDragOver(event)"
+               ondragleave="handleDragLeave(event)"
+               ondrop="handleDrop(event, '${z.id}')"
+               class="border border-dashed border-zinc-800 rounded bg-zinc-950/90 p-2.5 transition">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">${z.title}</span>
+              <span class="text-[10px] font-mono text-zinc-600">${items.length}</span>
+            </div>
+            ${chipsHtml}
+          </div>
+          ${connector}
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. LIVE PERFORMANCE ESTIMATOR HEURISTICS
+    // =========================================================================
+    function recalculate() {
+      const s = state.stack;
+      const all = Object.values(s).flat();
+      const load = state.trafficLoad;
+      const topo = state.topology;
+
+      if (all.length === 0) {
+        updateMetricsUI({
+          score: 0, grade: '—', gradeLabel: 'Add components to simulate',
+          cost: 0, ttfb: 0, p95: 0, rps: 0, bundle: 0, lcp: 0, cold: 0,
+          breakdown: [], insights: [{ type: 'info', text: 'Pick a preset at the top or drag components into the pipeline.' }]
+        });
+        return;
+      }
+
+      const hosting = s.hosting[0] || null;
+      const hasEdgeHost = hosting && hosting.flags.includes('edge');
+      const hasCache = s.cache.some(c => c.flags.includes('cache')) || s.baas.some(b => b.flags.includes('cache'));
+      const hasSearch = s.cache.some(c => !c.flags.includes('cache'));
+
+      // DNS / TLS
+      let dnsTls = topo === 'edge' ? 14 : topo === 'same' ? 24 : 36;
+      if (hasEdgeHost) dnsTls = Math.max(8, dnsTls - 8);
+
+      // Network Hop
+      let networkHop = topo === 'edge' ? 10 : topo === 'same' ? 12 : 68;
+      if (hosting) networkHop += hosting.baseLatencyMs * 0.6;
+
+      // Cold Start
+      let coldStart = 0;
+      const isServerless = hosting && hosting.flags.includes('serverless-host');
+      if (isServerless) {
+        const backendMax = s.backend.reduce((m, x) => Math.max(m, x.coldStartMs), 0);
+        coldStart = Math.max(hosting.coldStartMs, backendMax);
+      } else {
+        coldStart = s.backend.reduce((m, x) => Math.max(m, x.coldStartMs), 0) * 0.12;
+      }
+
+      // Framework Overhead
+      let frameworkMs = 0;
+      let baseRpsCap = 2500;
+      if (s.backend.length > 0) {
+        frameworkMs = s.backend.reduce((sum, x) => sum + x.baseLatencyMs, 0) / Math.max(1, s.backend.length * 0.85);
+        baseRpsCap = Math.max(...s.backend.map(x => x.rpsFactor)) * 3200;
+      } else if (s.frontend.length > 0) {
+        frameworkMs = 2;
+        baseRpsCap = 45000;
+      }
+
+      // DB Query
+      let dbMs = 0;
+      if (s.database.length > 0) {
+        dbMs = s.database.reduce((sum, x) => sum + x.baseLatencyMs, 0);
+        if (topo === 'cross') dbMs *= 2.4;
+      }
+      if (s.baas.length > 0) {
+        dbMs += s.baas.reduce((sum, x) => sum + (x.tab === 'BaaS/Managed' ? x.baseLatencyMs * 0.5 : 0), 0);
+      }
+      if (hasSearch) dbMs += 3;
+
+      // Cache Mitigation
+      let cacheSaving = 0;
+      if (hasCache && dbMs > 0) {
+        cacheSaving = Math.round(dbMs * 0.65);
+        dbMs = Math.max(1, dbMs - cacheSaving);
+        baseRpsCap *= 1.55;
+      }
+
+      // Client Bundle & Hydration
+      const bundleKb = Math.round(
+        s.frontend.reduce((sum, x) => sum + x.bundleKb, 0) +
+        s.backend.reduce((sum, x) => sum + x.bundleKb, 0) * 0.7 +
+        s.baas.reduce((sum, x) => sum + x.bundleKb, 0) * 0.5
+      );
+      const hydrationMs = Math.round(bundleKb * 0.9);
+
+      // Load congestion penalty
+      const hostingMult = hosting ? hosting.rpsFactor : 1.0;
+      const estRps = Math.round(baseRpsCap * (0.6 + hostingMult * 0.35));
+      const saturation = load / Math.max(100, estRps);
+      const queuePenalty = saturation > 0.7 ? Math.pow(saturation - 0.6, 2) * 140 : 0;
+
+      // TTFB & p95
+      const ttfb = Math.round(dnsTls + networkHop + frameworkMs + dbMs + (isServerless ? coldStart * 0.25 : 0) + queuePenalty * 0.4);
+      const p95 = Math.round((ttfb - dnsTls * 0.5) * 1.45 + queuePenalty + (isServerless ? coldStart * 0.35 : 0));
+      const lcp = Math.max(0.2, +((ttfb + hydrationMs + 180) / 1000).toFixed(2));
+
+      // Rough Monthly Cost
+      const tierCost = [0, 12, 38, 110];
+      let monthlyCost = all.reduce((sum, x) => sum + tierCost[x.costTier || 0], 0);
+      monthlyCost += Math.round((load / 1000) * (hosting && hosting.flags.includes('edge') ? 4 : 11));
+      if (hosting && hosting.name.includes('Self-Hosted VPS')) {
+        monthlyCost = Math.max(6, Math.round(monthlyCost * 0.35));
+      }
+
+      // Score 0-100
+      let score = 100;
+      score -= Math.min(35, ttfb * 0.14);
+      score -= Math.min(25, p95 * 0.08);
+      score -= Math.min(18, bundleKb * 0.06);
+      score -= Math.min(12, coldStart * 0.015);
+      if (saturation > 1) score -= Math.min(20, (saturation - 1) * 12);
+      if (hasCache) score += 4;
+      if (hasEdgeHost) score += 5;
+      score = Math.max(10, Math.min(100, Math.round(score)));
+
+      const grade = score >= 90 ? 'S' : score >= 78 ? 'A' : score >= 62 ? 'B' : score >= 45 ? 'C' : 'D';
+      const gradeLabel = {
+        S: 'Hyper-fast architecture',
+        A: 'Production-ready & snappy',
+        B: 'Solid balanced stack',
+        C: 'Noticeable bottlenecks',
+        D: 'Heavy / needs optimization'
+      }[grade];
+
+      // Breakdown bars
+      const breakdown = [
+        { label: 'DNS / TLS', ms: Math.round(dnsTls), color: 'bg-zinc-300' },
+        { label: 'Network Hop', ms: Math.round(networkHop), color: 'bg-sky-400' },
+        { label: 'Cold Start (amort.)', ms: Math.round(isServerless ? coldStart * 0.25 : coldStart * 0.05), color: 'bg-amber-400' },
+        { label: 'Framework Overhead', ms: Math.round(frameworkMs), color: 'bg-indigo-400' },
+        { label: 'DB / BaaS Query', ms: Math.round(dbMs), color: 'bg-rose-400' },
+        { label: 'Client Hydration', ms: Math.round(hydrationMs), color: 'bg-purple-400' },
+      ];
+      if (cacheSaving > 0) {
+        breakdown.push({ label: 'Cache Mitigation', ms: -cacheSaving, color: 'bg-emerald-400' });
+      }
+
+      // Smart Warnings & Insights
+      const insights = [];
+      if (hosting && hosting.name === 'Vercel') {
+        const longRun = s.backend.filter(b => b.flags.includes('long-running'));
+        if (longRun.length > 0) {
+          insights.push({ type: 'warn', text: `Hosting mismatch: ${longRun.map(x => x.name).join(', ')} is long-running and should be on Fly.io, Railway, ECS, or VPS instead of Vercel.` });
+        }
+        const statefulDb = s.database.filter(d => d.flags.includes('stateful'));
+        if (statefulDb.length > 0) {
+          insights.push({ type: 'warn', text: `Stateful DB (${statefulDb[0].name}) cannot run inside Vercel Serverless. Pair with Neon, Turso, PlanetScale, or Supabase.` });
+        }
+      }
+      if (topo === 'cross' && s.database.length > 0) {
+        insights.push({ type: 'warn', text: 'Cross-Region topology adds heavy round-trip latency to every DB query. Consider Same Region or Edge caching.' });
+      }
+      if (saturation > 0.9) {
+        insights.push({ type: 'warn', text: `At ${load.toLocaleString()} req/s your stack is near or above estimated capacity (${estRps.toLocaleString()} rps). Add caching or horizontal scaling.` });
+      }
+      if (hasCache) {
+        insights.push({ type: 'good', text: `In-memory cache detected — mitigating ~${cacheSaving}ms of DB query latency and boosting throughput.` });
+      }
+      if (hasEdgeHost) {
+        insights.push({ type: 'good', text: 'Edge runtime / CDN hosting active — global TTFB and cold starts are minimized.' });
+      }
+      if (bundleKb > 150) {
+        insights.push({ type: 'warn', text: `Client bundle is heavy (${bundleKb} KB gz). Consider Astro, Svelte, Solid, or Qwik to improve LCP.` });
+      }
+      if (insights.length === 0) {
+        insights.push({ type: 'good', text: 'Clean architecture with no major compatibility conflicts detected.' });
+      }
+
+      updateMetricsUI({
+        score, grade, gradeLabel,
+        cost: monthlyCost, ttfb, p95, rps: estRps, bundle: bundleKb, lcp, cold: Math.round(coldStart),
+        breakdown, insights
+      });
+    }
+
+    function updateMetricsUI(data) {
+      const gradeColors = {
+        S: 'text-emerald-400',
+        A: 'text-sky-400',
+        B: 'text-zinc-100',
+        C: 'text-amber-400',
+        D: 'text-red-400',
+        '—': 'text-zinc-500'
+      };
+      const gl = document.getElementById('gradeLetter');
+      gl.textContent = data.grade;
+      gl.className = `text-5xl font-black font-mono tracking-tighter ${gradeColors[data.grade] || 'text-zinc-400'}`;
+
+      document.getElementById('speedScore').textContent = data.score;
+      document.getElementById('gradeLabel').textContent = data.gradeLabel;
+      document.getElementById('metricCost').textContent = data.cost;
+      document.getElementById('costTierLabel').textContent = data.cost === 0 ? 'Free / local' : data.cost < 40 ? 'Indie / Hobby' : data.cost < 150 ? 'Startup' : 'Scale-up';
+
+      document.getElementById('metricTtfb').textContent = data.ttfb;
+      document.getElementById('metricP95').textContent = data.p95;
+      document.getElementById('metricRps').textContent = data.rps.toLocaleString();
+      document.getElementById('metricBundle').textContent = data.bundle;
+      document.getElementById('metricLcp').textContent = data.lcp.toFixed(2);
+      document.getElementById('metricCold').textContent = data.cold;
+
+      // Bars
+      const maxMs = Math.max(40, ...data.breakdown.map(b => Math.abs(b.ms)));
+      const totalPos = data.breakdown.reduce((s, b) => s + (b.ms > 0 ? b.ms : 0), 0);
+      document.getElementById('totalBreakdownMs').textContent = `${totalPos} ms pipeline`;
+
+      document.getElementById('latencyBars').innerHTML = data.breakdown.length === 0
+        ? `<div class="text-[11px] font-mono text-zinc-600">No data yet.</div>`
+        : data.breakdown.map(b => {
+            const pct = Math.min(100, Math.max(3, Math.round((Math.abs(b.ms) / maxMs) * 100)));
+            const sign = b.ms < 0 ? '' : '';
+            return `
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-zinc-400">${b.label}</span>
+                  <span class="font-mono tabular-nums ${b.ms < 0 ? 'text-emerald-400' : 'text-zinc-200'}">${sign}${b.ms} ms</span>
+                </div>
+                <div class="w-full h-1.5 bg-zinc-900 rounded overflow-hidden border border-zinc-800/80">
+                  <div class="h-full ${b.color} transition-all duration-200" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      // Insights
+      document.getElementById('insightCount').textContent = `${data.insights.length} notes`;
+      document.getElementById('insightsList').innerHTML = data.insights.map(ins => {
+        const cls = ins.type === 'warn'
+          ? 'border-amber-500/30 bg-amber-500/5 text-amber-200'
+          : ins.type === 'good'
+          ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-200'
+          : 'border-zinc-800 bg-zinc-900 text-zinc-400';
+        const dot = ins.type === 'warn' ? '!' : ins.type === 'good' ? '✓' : 'i';
+        return `
+          <div class="flex gap-2 p-2 rounded border ${cls} leading-snug">
+            <span class="font-mono font-bold shrink-0">[${dot}]</span>
+            <span>${ins.text}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. EXPORT MODAL (JSON / MARKDOWN / DOCKER-COMPOSE)
+    // =========================================================================
+    function openExportModal() {
+      document.getElementById('exportModal').classList.remove('hidden');
+      renderExportOutput();
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.add('hidden');
+    }
+
+    function generateDockerCompose() {
+      const services = [];
+      const dockerItems = Object.values(state.stack).flat().filter(x => x.flags.includes('docker'));
+      if (dockerItems.length === 0) {
+        return `# No Docker-compatible local DBs, caches, brokers, or admin UIs selected.\n# Add PostgreSQL 16, Redis 7, Kafka, MinIO, etc. to generate services.`;
+      }
+      dockerItems.forEach(item => {
+        const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        let img = 'alpine:latest', port = '';
+        if (item.name.includes('PostgreSQL')) { img = 'postgres:16-alpine'; port = '5432:5432'; }
+        else if (item.name.includes('pgvector')) { img = 'pgvector/pgvector:pg16'; port = '5432:5432'; }
+        else if (item.name.includes('TimescaleDB')) { img = 'timescale/timescaledb:latest-pg16'; port = '5432:5432'; }
+        else if (item.name.includes('MySQL')) { img = 'mysql:8.4'; port = '3306:3306'; }
+        else if (item.name.includes('MariaDB')) { img = 'mariadb:11'; port = '3306:3306'; }
+        else if (item.name.includes('MongoDB')) { img = 'mongo:7'; port = '27017:27017'; }
+        else if (item.name.includes('Redis 7')) { img = 'redis:7-alpine'; port = '6379:6379'; }
+        else if (item.name.includes('Valkey')) { img = 'valkey/valkey:8-alpine'; port = '6379:6379'; }
+        else if (item.name.includes('Dragonfly')) { img = 'docker.dragonflydb.io/dragonflydb/dragonfly'; port = '6379:6379'; }
+        else if (item.name.includes('Memcached')) { img = 'memcached:alpine'; port = '11211:11211'; }
+        else if (item.name.includes('Qdrant')) { img = 'qdrant/qdrant:latest'; port = '6333:6333'; }
+        else if (item.name.includes('Meilisearch')) { img = 'getmeili/meilisearch:latest'; port = '7700:7700'; }
+        else if (item.name.includes('Typesense')) { img = 'typesense/typesense:27.1'; port = '8108:8108'; }
+        else if (item.name.includes('RabbitMQ')) { img = 'rabbitmq:3-management-alpine'; port = '5672:5672'; }
+        else if (item.name.includes('NATS')) { img = 'nats:latest'; port = '4222:4222'; }
+        else if (item.name.includes('Redpanda')) { img = 'docker.redpanda.com/redpandadata/redpanda:latest'; port = '9092:9092'; }
+        else if (item.name.includes('MinIO')) { img = 'minio/minio:latest'; port = '9000:9000'; }
+        else if (item.name.includes('Adminer')) { img = 'adminer:latest'; port = '8080:8080'; }
+        else if (item.name.includes('pgAdmin')) { img = 'dpage/pgadmin4:latest'; port = '5050:80'; }
+        else if (item.name.includes('Mongo Express')) { img = 'mongo-express:latest'; port = '8081:8081'; }
+        else if (item.name.includes('Mailpit')) { img = 'axllent/mailpit:latest'; port = '8025:8025'; }
+        else if (item.name.includes('ClickHouse')) { img = 'clickhouse/clickhouse-server:latest'; port = '8123:8123'; }
+        else if (item.name.includes('Ollama')) { img = 'ollama/ollama:latest'; port = '11434:11434'; }
+        else if (item.name.includes('PocketBase')) { img = 'ghcr.io/muchobien/pocketbase:latest'; port = '8090:8090'; }
+
+        services.push(`  ${slug}:\n    image: ${img}\n    restart: unless-stopped${port ? `\n    ports:\n      - "${port}"` : ''}`);
+      });
+
+      return `services:\n${services.join('\n\n')}\n`;
+    }
+
+    function renderExportOutput() {
+      const out = document.getElementById('exportOutput');
+      if (state.exportMode === 'json') {
+        const spec = {
+          tool: 'StackForge',
+          trafficLoadRps: state.trafficLoad,
+          networkTopology: state.topology,
+          metrics: {
+            grade: document.getElementById('gradeLetter').textContent,
+            score: Number(document.getElementById('speedScore').textContent),
+            ttfbMs: Number(document.getElementById('metricTtfb').textContent),
+            p95Ms: Number(document.getElementById('metricP95').textContent),
+            throughputRps: document.getElementById('metricRps').textContent,
+            bundleKb: Number(document.getElementById('metricBundle').textContent),
+            lcpSec: Number(document.getElementById('metricLcp').textContent),
+            estMonthlyUsd: Number(document.getElementById('metricCost').textContent),
+          },
+          stack: Object.fromEntries(
+            Object.entries(state.stack).map(([k, arr]) => [k, arr.map(i => i.name)])
+          )
+        };
+        out.textContent = JSON.stringify(spec, null, 2);
+      } else if (state.exportMode === 'md') {
+        const lines = [
+          `# StackForge Architecture Summary`,
+          ``,
+          `- **Grade:** ${document.getElementById('gradeLetter').textContent} (${document.getElementById('speedScore').textContent}/100)`,
+          `- **TTFB:** ${document.getElementById('metricTtfb').textContent} ms | **p95 API:** ${document.getElementById('metricP95').textContent} ms`,
+          `- **Throughput:** ${document.getElementById('metricRps').textContent} rps | **LCP:** ${document.getElementById('metricLcp').textContent}s`,
+          `- **Est. Monthly Cost:** $${document.getElementById('metricCost').textContent}/mo`,
+          `- **Simulation:** ${state.trafficLoad} req/s (${state.topology})`,
+          ``,
+          `## Components`
+        ];
+        ZONES.forEach(z => {
+          const names = state.stack[z.id].map(x => x.name);
+          lines.push(`- **${z.title}:** ${names.length ? names.join(', ') : '_None_'}`);
+        });
+        out.textContent = lines.join('\n');
+      } else {
+        out.textContent = generateDockerCompose();
+      }
+    }
+
+    function copyExport() {
+      const text = document.getElementById('exportOutput').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied to clipboard');
+    }
+
+    function updateTopologyButtons() {
+      document.querySelectorAll('.topo-btn').forEach(btn => {
+        const active = btn.dataset.topo === state.topology;
+        btn.className = `topo-btn px-2 py-1.5 text-[10px] font-mono rounded border transition ${
+          active
+            ? 'border-zinc-100 bg-zinc-100 text-zinc-950 font-semibold'
+            : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-600'
+        }`;
+      });
+    }
+
+    // =========================================================================
+    // 10. EVENT BINDINGS & INIT
+    // =========================================================================
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderCatalog();
+    });
+
+    document.getElementById('loadSlider').addEventListener('input', e => {
+      state.trafficLoad = Number(e.target.value);
+      document.getElementById('loadDisplay').textContent = state.trafficLoad.toLocaleString();
+      recalculate();
+    });
+
+    document.querySelectorAll('.topo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.topology = btn.dataset.topo;
+        updateTopologyButtons();
+        recalculate();
+      });
+    });
+
+    document.querySelectorAll('.export-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.exportMode = btn.dataset.export;
+        document.querySelectorAll('.export-tab').forEach(b => {
+          b.className = b.dataset.export === state.exportMode
+            ? 'export-tab px-2.5 py-1 text-xs font-mono rounded bg-zinc-100 text-zinc-950 font-semibold'
+            : 'export-tab px-2.5 py-1 text-xs font-mono rounded border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white';
+        });
+        renderExportOutput();
+      });
+    });
+
+    // Boot with a crisp default preset
+    renderTabs();
+    renderCatalog();
+    applyPreset('edge');
+  </script>
+</body>
+</html>
