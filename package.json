@@ -1,0 +1,26 @@
+{
+  "name": "stackforge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/gen-catalog.mjs",
+    "dev": "vite",
+    "build": "node scripts/gen-catalog.mjs && vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "tsx scripts/verify.ts"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^26.6.12",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}
